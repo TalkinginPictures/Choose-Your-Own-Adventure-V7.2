@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adventure Builder</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #2b5876, #4e4376);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      color: #fff;
+    }
+
+    header {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      text-align: center;
+      padding: 1rem;
+      font-size: 1.5rem;
+      font-weight: bold;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+
+    .container {
+      max-width: 900px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 20px;
+      margin-top: 20px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(6px);
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .option {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.3s ease;
+    }
+
+    .option:hover {
+      transform: scale(1.05);
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .option img {
+      max-width: 80px;
+      max-height: 80px;
+      display: block;
+      margin: 0 auto 5px;
+    }
+
+    .summary-images {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .summary-images img {
+      max-width: 80px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 8px;
+    }
+
+    button {
+      margin-top: 20px;
+      background: #ffcc70;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+    }
+
+    button:hover {
+      background: #ffe299;
+    }
+  </style>
+</head>
+<body>
+  <header>⚔️ Build Your Adventure ⚔️</header>
+  <div class="container" id="container"></div>
+
+  <script>
+    const ARASAAC_BASE = "https://api.arasaac.org/api/pictograms/en/search/";
+    const PIXABAY_KEY = "49978957-7f3f3c500656460c1f5b4026f";
+
+    const questions = [
+      { title: "What will you wear on your adventure?", options: ["Shiny Knight Armour","Pirate Outfit","Wizard Robe","Ninja Suit","Space Suit","Jungle Explorer Gear","Fancy Royal Clothes","Superhero Costume","Pajamas"]},
+      { title: "What will be your trusty companion?", options: ["Loyal Dog","Mischievous Cat","Fierce Dragon","Wise Owl","Cheeky Monkey","Brave Horse","Helpful Robot","Magical Unicorn","Giant Snail"]},
+      { title: "What weapon or tool will you take?", options: ["Magic Wand","Sword","Bow & Arrow","Shield","Laser Blaster","Slingshot","Net","Spell Book","Frying Pan"]},
+      { title: "Who will be your main enemy?", options: ["Evil Wizard","Sneaky Thief","Ferocious Dragon","Giant Troll","Alien Overlord","Angry Pirate","Mad Scientist","Mischievous Ghost","Your own Evil Twin"]},
+      { title: "What is the setting for your adventure?", options: ["Haunted Castle","Deep Space","Dark Forest","Desert Wasteland","Underwater City","Volcano","Snowy Mountain","Secret Lab","Candy Land"]},
+      { title: "What is the great challenge you must overcome?", options: ["Solve a Riddle","Cross a Raging River","Escape a Trap","Defeat a Monster","Sneak Past Guards","Build a Raft","Win a Dance Battle","Cook a Magical Feast","Race to the Finish"]},
+      { title: "What is your reward at the end of the adventure?", options: ["Treasure Chest","Golden Crown","Legendary Sword","Magic Potion","A Wish Granted","A Party with Friends","A Flying Pet","Your Own Castle","Eternal Glory"]}
+    ];
+
+    let studentName = "";
+    let currentQuestion = -1;
+    let selections = [];
+
+    function start() {
+      const container = document.getElementById("container");
+      container.innerHTML = `
+        <h2>Welcome, adventurer!</h2>
+        <p>What is your name?</p>
+        <input type='text' id='nameInput' placeholder='Type your name here'>
+        <button onclick='saveName()'>Start Adventure</button>
+      `;
+    }
+
+    function saveName() {
+      const nameField = document.getElementById("nameInput");
+      studentName = nameField.value || "Brave Hero";
+      currentQuestion = 0;
+      renderQuestion();
+    }
+
+    async function renderQuestion() {
+      const q = questions[currentQuestion];
+      const container = document.getElementById("container");
+      container.innerHTML = `<h2>${q.title}</h2><div class='options'>Loading...</div>`;
+
+      const optionsHTML = await Promise.all(q.options.map(async (opt, i) => {
+        const imgURL = await fetchImage(opt);
+        return `<div class='option' onclick='selectOption(${i})'><img src='${imgURL}'><span>${opt}</span></div>`;
+      }));
+
+      container.innerHTML = `<h2>${q.title}</h2><div class='options'>${optionsHTML.join('')}</div>`;
+    }
+
+    async function fetchImage(term) {
+      try {
+        let response = await fetch(`${ARASAAC_BASE}${encodeURIComponent(term)}`);
+        let data = await response.json();
+        if (data.length > 0) {
+          return `https://static.arasaac.org/pictograms/${data[0]._id}/${data[0]._id}_300.png`;
+        }
+      } catch {}
+      // fallback to Pixabay
+      try {
+        let pixa = await fetch(`https://pixabay.com/api/?key=${PIXABAY_KEY}&q=${encodeURIComponent(term + ' cartoon')}&image_type=illustration&per_page=3`);
+        let pdata = await pixa.json();
+        if (pdata.hits && pdata.hits.length > 0) return pdata.hits[0].webformatURL;
+      } catch {}
+      return `https://via.placeholder.com/80?text=${encodeURIComponent(term)}`;
+    }
+
+    function selectOption(i) {
+      selections[currentQuestion] = questions[currentQuestion].options[i];
+      if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        renderQuestion();
+      } else {
+        showSummary();
+      }
+    }
+
+    function showSummary() {
+      const container = document.getElementById("container");
+      const story = `${studentName}, wearing your <b>${selections[0]}</b>, you set off with your <b>${selections[1]}</b> and trusty <b>${selections[2]}</b>. In the <b>${selections[4]}</b>, you faced the <b>${selections[3]}</b>. You bravely <b>${selections[5]}</b> and claimed the <b>${selections[6]}</b> as your reward!`;
+      container.innerHTML = `<h2>Your Adventure</h2><p>${story}</p><div class='summary-images'>${selections.map(sel => `<img src='https://via.placeholder.com/80?text=${encodeURIComponent(sel)}'>`).join('')}</div><button onclick='restart()'>Play Again</button>`;
+      speakStory(story);
+    }
+
+    function speakStory(text) {
+      const utterance = new SpeechSynthesisUtterance(text.replace(/<[^>]*>/g, ''));
+      speechSynthesis.speak(utterance);
+    }
+
+    function restart() {
+      selections = [];
+      currentQuestion = -1;
+      start();
+    }
+
+    start();
+  </script>
+</body>
+</html>
